@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faastrun Boutique</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; }
+  h1 { color: #0088cc; text-align: center; }
+  .product { border: 1px solid #ccc; border-radius: 8px; padding: 15px; margin: 15px 0; text-align: center; }
+  .product img, .product video { width: 100%; max-width: 300px; border-radius: 8px; }
+  .product h2 { margin: 10px 0 5px; }
+  .product p { margin: 5px 0; }
+  .product button { padding: 10px 20px; background-color: #0088cc; color: white; border: none; border-radius: 5px; cursor: pointer; margin-top: 10px; }
+  .product button:hover { background-color: #006699; }
+  #cart { border-top: 2px solid #0088cc; margin-top: 20px; padding-top: 10px; }
+  #cart h2 { color: #0088cc; }
+  #cart ul { list-style-type: none; padding-left: 0; }
+  #cart li { margin: 5px 0; }
+  #checkout { padding: 10px 20px; background-color: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; margin-top: 10px; }
+  #checkout:hover { background-color: #1e7e34; }
+</style>
+</head>
+<body>
+
+<h1>Faastrun Boutique</h1>
+<p id="userName">Chargement...</p>
+
+<div id="products"></div>
+
+<div id="cart">
+  <h2>Panier</h2>
+  <ul id="cartList"></ul>
+  <p><strong>Total: <span id="cartTotal">0</span> €</strong></p>
+  <button id="checkout" onclick="sendCart()">Envoyer la commande</button>
+</div>
+
+<script>
+const productsList = [
+  { name: "Produit 1", price: 10, description: "Description du produit 1", media: "https://via.placeholder.com/300", type: "image" },
+  { name: "Produit 2", price: 15, description: "Description du produit 2", media: "https://via.placeholder.com/300", type: "image" },
+  { name: "Produit 3", price: 20, description: "Description du produit 3", media: "https://sample-videos.com/video123/mp4/240/big_buck_bunny_240p_1mb.mp4", type: "video" }
+  // Ajoute ici tes 10-15 produits
+];
+
+let cart = [];
+
+function renderProducts() {
+  const container = document.getElementById('products');
+  productsList.forEach((prod, index) => {
+    const div = document.createElement('div');
+    div.className = "product";
+    
+    let mediaElement = prod.type === "image" 
+      ? `<img src="${prod.media}" alt="${prod.name}">` 
+      : `<video src="${prod.media}" controls></video>`;
+
+    div.innerHTML = `
+      ${mediaElement}
+      <h2>${prod.name}</h2>
+      <p>${prod.description}</p>
+      <p><strong>${prod.price} €</strong></p>
+      <input type="number" min="1" value="1" id="qty${index}" style="width:50px;">
+      <button onclick="addToCart(${index})">Ajouter au panier</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function updateCartDisplay() {
+  const cartList = document.getElementById('cartList');
+  const cartTotal = document.getElementById('cartTotal');
+  cartList.innerHTML = "";
+  let total = 0;
+
+  cart.forEach(item => {
+    total += item.price * item.qty;
+    cartList.innerHTML += `<li>${item.qty} x ${item.product} - ${item.price * item.qty} €</li>`;
+  });
+
+  cartTotal.textContent = total;
+}
+
+function addToCart(index) {
+  const qty = parseInt(document.getElementById(`qty${index}`).value);
+  const product = productsList[index];
+  const existingIndex = cart.findIndex(item => item.product === product.name);
+
+  if(existingIndex > -1) {
+    cart[existingIndex].qty += qty;
+  } else {
+    cart.push({ product: product.name, price: product.price, qty });
+  }
+
+  alert(`${qty} x ${product.name} ajouté(s) au panier.`);
+  updateCartDisplay();
+}
+
+function sendCart() {
+  if(cart.length === 0) {
+    alert("Votre panier est vide !");
+    return;
+  }
+  if(window.Telegram.WebApp){
+    window.Telegram.WebApp.sendData(JSON.stringify(cart));
+    alert("Commande envoyée au bot !");
+    cart = [];
+    updateCartDisplay();
+  } else {
+    alert("Ouvrez cette boutique dans Telegram pour envoyer la commande.");
+  }
+}
+
+// Initialisation Telegram
+if(window.Telegram.WebApp){
+  const tg = window.Telegram.WebApp;
+  const user = tg.initDataUnsafe?.user;
+  document.getElementById('userName').textContent = user ? `Salut, ${user.first_name} !` : "Salut !";
+}
+
+renderProducts();
+updateCartDisplay();
+</script>
+
+</body>
+</html>
